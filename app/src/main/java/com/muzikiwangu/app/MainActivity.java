@@ -59,7 +59,16 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !HOST.equals(r.getUrl().getHost());
+                Uri url = r.getUrl();
+                if (HOST.equals(url.getHost())) return false;
+                if ("https".equals(url.getScheme()) && "wa.me".equals(url.getHost())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    } catch (RuntimeException ignored) {
+                        // Hakuna app ya kufungua link hii
+                    }
+                }
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {

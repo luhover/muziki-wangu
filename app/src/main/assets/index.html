@@ -89,6 +89,22 @@ li .del{color:var(--mute);font-size:12px}
 #clock{font-size:64px;line-height:1.1}
 #lyric{white-space:pre-line;min-height:4.5em;color:var(--mute);overflow-wrap:anywhere}
 #lock .controls button{width:56px;height:56px;font-size:26px}
+.wa{display:flex;align-items:center;gap:14px;background:#25d366;color:#06301a;border-radius:18px;padding:14px 16px;margin-bottom:12px;text-decoration:none;animation:glow 2s ease-in-out infinite}
+.wa svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:none}
+@keyframes glow{50%{box-shadow:0 0 0 7px #25d36633}}
+main>section{animation:enter .35s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+#p-songs.fresh li{animation:slide .35s ease-out both}
+li:nth-child(2){animation-delay:.04s}li:nth-child(3){animation-delay:.08s}li:nth-child(4){animation-delay:.12s}li:nth-child(5){animation-delay:.16s}li:nth-child(6){animation-delay:.2s}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}}
+button{transition:transform .12s}
+button:active{transform:scale(.92)}
+.tabs button[aria-pressed=true] svg{animation:pop .35s ease-out}
+@keyframes pop{50%{transform:translateY(-5px) scale(1.2)}}
+.disc.on~.now h2{animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.04)}}
+.disc.on+#bars+.now+.card .play{animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{box-shadow:0 0 0 0 #ff6b4a99}to{box-shadow:0 0 0 18px #ff6b4a00}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -149,8 +165,9 @@ li .del{color:var(--mute);font-size:12px}
 </section>
 
 <section id="p-contact" hidden>
+<a class="wa" href="https://wa.me/255683535422"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.7-5A8.500 8.500 0 1 1 8 19.300zM9 8c-1 1 0 3 2 5s4 3 5 2l.5-1-2.5-1.200-1 1c-1.200-.6-2.200-1.600-2.800-2.800l1-1L10 7.500z"/></svg><span><b>Chat on WhatsApp</b><br>+255 683 535 422</span></a>
 <form class="card" id="form" novalidate>
-<h2>Contact us</h2>
+<h2>Send an email</h2>
 <p class="hint">Your message is emailed to the developer through Web3Forms.</p>
 <input class="field" id="cname" placeholder="Your name" aria-label="Your name" maxlength="80">
 <input class="field" id="cmail" type="email" placeholder="Your email (for a reply)" aria-label="Your email" maxlength="120">
@@ -371,7 +388,7 @@ try{const a=JSON.parse(localStorage.getItem('eq'));if(a){setEq(a);$('preset').va
 $('wide').oninput=e=>{if(widthGain)widthGain.gain.value=e.target.value/100};
 $('pan').oninput=e=>{if(panner)panner.pan.value=e.target.value/100};
 $('room').onchange=room;
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-pressed',x===b);$('p-'+x.dataset.p).hidden=x!==b;mini();scrollTo(0,0)}));
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-pressed',x===b);$('p-'+x.dataset.p).hidden=x!==b;mini();scrollTo(0,0);$('p-songs').classList.toggle('fresh',b.dataset.p==='songs');setTimeout(()=>$('p-songs').classList.remove('fresh'),700)}));
 let words={};try{words=JSON.parse(localStorage.getItem('words')||'{}')}catch(e){}
 $('words').oninput=e=>{if(cur>=0){words[songs[cur].name]=e.target.value;save('words',JSON.stringify(words));lock()}};
 function lock(){
@@ -397,7 +414,7 @@ function mini(){$('mini').hidden=cur<0||!$('p-player').hidden;if(cur>=0)$('mtitl
 $('mplay').onclick=()=>$('play').click();
 $('mtitle').onclick=()=>document.querySelector('[data-p=player]').click();
 // Weka hapa access key ya web3forms.com
-const WEB3_KEY='';
+const WEB3_KEY='23c48858-e4d3-4309-800b-be9582db8a70';
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('cname').value.trim(),email=$('cmail').value.trim(),message=$('cmsg').value.trim(),out=$('sendmsg');

@@ -14,13 +14,13 @@ public class PlayService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(
-                new NotificationChannel("play", "Muziki", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel("play", "Music", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         String title = intent == null ? "" : intent.getStringExtra("title");
         Notification n = new Notification.Builder(this, "play")
                 .setSmallIcon(R.drawable.icon)
-                .setContentTitle("Muziki Wangu")
+                .setContentTitle("My Music")
                 .setContentText(title)
                 .setContentIntent(open)
                 .build();

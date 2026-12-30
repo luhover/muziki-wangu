@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -31,6 +33,8 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final String HOST = "app.local";
     private static final int ASK = 1;
+    private static final int PICK = 2;
+    private ValueCallback<Uri[]> picked;
     private WebView web;
 
     private static String permission() {
@@ -56,6 +60,20 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !HOST.equals(r.getUrl().getHost());
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picked != null) picked.onReceiveValue(null);
+                picked = callback;
+                try {
+                    startActivityForResult(params.createIntent(), PICK);
+                } catch (RuntimeException e) {
+                    picked = null;
+                    return false;
+                }
+                return true;
             }
         });
         setContentView(web);
@@ -203,6 +221,13 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code != PICK || picked == null) return;
+        picked.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        picked = null;
     }
 
     @Override

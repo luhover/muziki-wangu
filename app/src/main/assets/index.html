@@ -17,11 +17,11 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 </head>
 <body>
 <style>
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg{position:fixed;inset:0;background-size:cover;background-position:center;z-index:-1;overflow:hidden;pointer-events:none}
 .bg i{position:absolute;width:90vmax;height:90vmax;border-radius:50%;opacity:.45;animation:drift 14s ease-in-out infinite alternate}
-.bg i:nth-child(1){background:radial-gradient(circle,#e8468c,transparent 65%);top:-40vmax;left:-35vmax}
-.bg i:nth-child(2){background:radial-gradient(circle,#2f7bff,transparent 65%);top:10vh;right:-55vmax;animation-duration:19s}
-.bg i:nth-child(3){background:radial-gradient(circle,#ff8a3d,transparent 65%);bottom:-50vmax;left:-20vmax;animation-duration:23s}
+.bg i:nth-child(1){background:radial-gradient(circle,var(--c1,#e8468c),transparent 65%);top:-40vmax;left:-35vmax}
+.bg i:nth-child(2){background:radial-gradient(circle,var(--c2,#2f7bff),transparent 65%);top:10vh;right:-55vmax;animation-duration:19s}
+.bg i:nth-child(3){background:radial-gradient(circle,var(--c3,#ff8a3d),transparent 65%);bottom:-50vmax;left:-20vmax;animation-duration:23s}
 @keyframes drift{to{transform:translate(18vmax,14vmax) scale(1.25)}}
 .scan{width:100%;padding:12px;border-radius:12px;background:linear-gradient(90deg,#ff6b4a,#e8468c);color:#171233;font-weight:700;margin-bottom:8px;display:block;text-align:center}
 </style>
@@ -99,7 +99,7 @@ li .del{color:var(--mute);font-size:12px}
 .bands input{writing-mode:vertical-lr;direction:rtl;width:32px;height:170px}
 .hint{font-size:12px;color:var(--mute);margin:0 0 12px}
 </style>
-<div class="tabs"><button data-p="songs" aria-pressed="true">Nyimbo</button><button data-p="eq" aria-pressed="false">Equalizer</button><button data-p="sound" aria-pressed="false">Sauti</button></div>
+<div class="tabs"><button data-p="songs" aria-pressed="true">Nyimbo</button><button data-p="eq" aria-pressed="false">Equalizer</button><button data-p="sound" aria-pressed="false">Sauti</button><button data-p="look" aria-pressed="false">Muonekano</button></div>
 <section id="p-eq" hidden>
 <label class="row"><span>Mtindo</span><select id="preset"><option value="0,0,0,0,0">Kawaida</option><option value="9,6,0,-1,1">Besi kali</option><option value="-2,2,5,4,1">Sauti ya mwimbaji</option><option value="5,2,-1,3,6">Sherehe</option><option value="4,1,0,1,4">Rock</option><option value="custom">Wangu</option></select></label>
 <div class="bands" id="bands"></div>
@@ -113,6 +113,20 @@ li .del{color:var(--mute);font-size:12px}
 <button class="wide" id="lockbtn">Fungua skrini ya kufunga</button>
 <label class="hint" for="words" style="display:block;margin-top:14px">Maneno ya wimbo huu (bandika mwenyewe, mstari kwa mstari)</label>
 <textarea class="wide" id="words" rows="4"></textarea>
+</section>
+<section id="p-look" hidden>
+<style>
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.themes button{height:56px;border-radius:12px;border:2px solid var(--line);font-weight:600;text-shadow:0 1px 4px #000}
+.themes button[aria-pressed=true]{border-color:var(--gold)}
+.photo{display:block;text-align:center;cursor:pointer;margin-bottom:10px}
+.photo input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<p class="hint">Chagua rangi ya background</p>
+<div class="themes" id="themes"></div>
+<label class="wide photo">Weka picha yako<input type="file" id="photo" accept="image/*"></label>
+<label class="row"><span>Inajongea</span><select id="motion"><option value="14">Kawaida</option><option value="6">Haraka</option><option value="0">Imesimama</option></select></label>
+<p class="hint" id="lookmsg" aria-live="polite"></p>
 </section>
 <section id="p-songs">
 <button class="scan" id="scan">Scan nyimbo za simu</button>
@@ -270,6 +284,28 @@ $('files').onchange=e=>{
 let lastName=null;try{lastName=localStorage.getItem('last')}catch(e){}
 function restore(){const n=lastName;const i=songs.findIndex(x=>x.name===n);if(audio.paused)load(i<0?0:i)}
 $('q').oninput=render;
+const THEMES=[['Usiku','#171233','#e8468c','#2f7bff','#ff8a3d'],['Bahari','#06202b','#00b4d8','#0077b6','#48cae4'],['Msitu','#0d2016','#2d9a5f','#b5e48c','#168aad'],['Moto','#24090b','#ff3d3d','#ff8c1a','#ffc24b'],['Zambarau','#1d0b2e','#9d4edd','#ff5fa2','#5a4bff'],['Giza','#0a0a0c','#444a5a','#2a2f3d','#5a5f6e']];
+let look={theme:0,photo:'',motion:'14'};try{Object.assign(look,JSON.parse(localStorage.getItem('look')||'{}'))}catch(e){}
+function paint(){
+  const t=THEMES[look.theme]||THEMES[0],root=document.documentElement.style,bg=document.querySelector('.bg');
+  root.setProperty('--bg',t[1]);[1,2,3].forEach(i=>root.setProperty('--c'+i,t[i+1]));
+  bg.style.backgroundImage=look.photo?'linear-gradient(#000a,#000a),url('+look.photo+')':'none';
+  bg.querySelectorAll('i').forEach(b=>{b.hidden=!!look.photo;b.style.animationName=look.motion==='0'?'none':'';b.style.animationDuration=look.motion+'s'});
+  $('motion').value=look.motion;
+  [...$('themes').children].forEach((b,i)=>b.setAttribute('aria-pressed',!look.photo&&i===look.theme));
+}
+function keep(){try{localStorage.setItem('look',JSON.stringify(look));$('lookmsg').textContent=''}catch(e){$('lookmsg').textContent='Picha haikuweza kuhifadhiwa; itapotea ukifunga app.'}}
+THEMES.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t[0];b.style.background='linear-gradient(135deg,'+t[2]+','+t[3]+')';b.onclick=()=>{look.theme=i;look.photo='';paint();keep()};$('themes').append(b)});
+$('motion').onchange=e=>{look.motion=e.target.value;paint();keep()};
+$('photo').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);look.photo=c.toDataURL('image/jpeg',.8);paint();keep()};
+  img.onerror=()=>$('lookmsg').textContent='Picha hiyo haikuweza kufunguliwa.';
+  img.src=u;
+};
+paint();
 $('scan').onclick=()=>{if(window.Android){$('scanmsg').textContent='Inascan...';Android.scan()}else $('files').click()};
 window.onScan=list=>{
   const name=lastName!==null?lastName:cur>=0?songs[cur].name:null,playing=!audio.paused,playingSong=cur>=0?songs[cur]:null;

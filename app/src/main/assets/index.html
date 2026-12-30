@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muziki Wangu</title>
+<meta name="claude:search" content="A music player in Swahili. Add songs from your phone or computer and play them with a spinning record, seek bar, shuffle, repeat and a playlist. Dark, colorful design with six built-in instrumental tunes, favorites, search, sleep timer, five-band equalizer, echo and a lock-screen style view.">
+<style>
+:root{--bg:#171233;--panel:#241c4a;--line:#3a2f6e;--text:#fff6ea;--mute:#b6abd9;--hot:#ff6b4a;--gold:#ffc24b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Sora,system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:20px 20px 32px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;width:90vmax;height:90vmax;border-radius:50%;opacity:.45;animation:drift 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:radial-gradient(circle,#e8468c,transparent 65%);top:-40vmax;left:-35vmax}
+.bg i:nth-child(2){background:radial-gradient(circle,#2f7bff,transparent 65%);top:10vh;right:-55vmax;animation-duration:19s}
+.bg i:nth-child(3){background:radial-gradient(circle,#ff8a3d,transparent 65%);bottom:-50vmax;left:-20vmax;animation-duration:23s}
+@keyframes drift{to{transform:translate(18vmax,14vmax) scale(1.25)}}
+.scan{width:100%;padding:12px;border-radius:12px;background:linear-gradient(90deg,#ff6b4a,#e8468c);color:#171233;font-weight:700;margin-bottom:8px;display:block;text-align:center}
+</style>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:18px;margin:0}
+.add[hidden]{display:none}
+.add{background:var(--gold);color:#241c4a;font-weight:600;border-radius:99px;padding:9px 16px;cursor:pointer;font-size:14px}
+.add input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<header><h1>Muziki Wangu</h1><label class="add">+ Ongeza nyimbo<input id="files" type="file" accept="audio/*" multiple></label></header>
+<style>
+.disc{width:min(68vw,260px);aspect-ratio:1;margin:28px auto 22px;border-radius:50%;background:repeating-radial-gradient(circle,#0c0920 0 3px,#1d1740 4px 5px);display:grid;place-items:center;box-shadow:0 0 0 8px var(--panel),0 22px 50px #0008;animation:spin 6s linear infinite paused}
+.disc.on{animation-play-state:running}
+.label{width:44%;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--hot),var(--gold),#e8468c,var(--hot));display:grid;place-items:center}
+.label::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.now{text-align:center}
+.now h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+.now p{margin:2px 0 0;color:var(--mute);font-size:13px}
+</style>
+<div class="disc" id="disc" aria-hidden="true"><div class="label" id="art"></div></div>
+<canvas id="bars" width="360" height="40" aria-hidden="true" style="display:block;width:100%;height:40px;margin-bottom:10px"></canvas>
+<div class="now"><h2 id="title">Chagua wimbo</h2><p id="sub" aria-live="polite">Bonyeza cheza</p></div>
+<style>
+input[type=range]{width:100%;accent-color:var(--hot)}
+.times{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.controls{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.controls button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.controls svg{width:24px;height:24px;fill:currentColor}
+.controls .play{width:72px;height:72px;background:var(--hot);color:#171233}
+.controls .play svg{width:32px;height:32px}
+.controls [aria-pressed=true]{color:var(--gold);background:var(--panel)}
+.vol{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:12px}
+</style>
+<div style="margin-top:18px"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Sogeza wimbo"><div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div></div>
+<div class="controls">
+<button id="shuffle" aria-pressed="false" aria-label="Changanya"><svg viewBox="0 0 24 24"><path d="M16 3l5 4-5 4V8.5h-2l-7 9H3v-3h2.500l7-9H16zM3 5.500h4l2.500 3-2 2.500L5.500 8.500H3zm11 10h2V13l5 4-5 4v-2.500h-4L10 16l2-2.500z"/></svg></button>
+<button id="prev" aria-label="Uliopita"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+<button id="play" class="play" aria-label="Cheza"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4l13 8-13 8z"/></svg></button>
+<button id="next" aria-label="Unaofuata"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/></svg></button>
+<button id="repeat" aria-pressed="false" aria-label="Rudia wimbo huu"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+</div>
+<style>
+.extra{display:flex;gap:8px;justify-content:space-between;margin:0 0 14px}
+.extra button,.extra select,.tab,#q{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.eq{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:12px;margin-top:6px}
+.eq span{width:64px;flex:none}
+.find{display:flex;gap:8px;margin-bottom:4px}
+#q{flex:1;min-width:0}
+.tab[aria-pressed=true]{background:var(--gold);color:#241c4a}
+li .fav{font-size:20px;color:var(--hot)}
+</style>
+<div class="extra"><button id="back">−10s</button><select id="speed" aria-label="Kasi"><option value="0.75">Kasi 0.75x</option><option value="1" selected>Kasi 1x</option><option value="1.25">Kasi 1.25x</option><option value="1.5">Kasi 1.5x</option></select><select id="sleep" aria-label="Zima baada ya muda"><option value="0">Usizime</option><option value="10">Zima: dk 10</option><option value="30">Zima: dk 30</option><option value="60">Zima: dk 60</option></select><button id="fwd">+10s</button></div>
+<style>
+h3{font-size:14px;margin:24px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+li button{padding:12px 6px;text-align:left}
+li .song{flex:1;min-width:0;overflow-wrap:anywhere}
+li.cur .song{color:var(--gold);font-weight:600}
+li .del{color:var(--mute);font-size:12px}
+</style>
+<style>
+.tabs{display:flex;margin:22px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:10px 0;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--text);border-color:var(--gold)}
+.row{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:12px;margin-bottom:12px}
+.row span{width:96px;flex:none}
+.row select,.wide{flex:1;width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13px}
+.bands{display:flex;justify-content:space-between;text-align:center;font-size:11px;color:var(--mute);margin-bottom:16px}
+.bands label{display:flex;flex-direction:column;align-items:center;gap:6px}
+.bands input{writing-mode:vertical-lr;direction:rtl;width:32px;height:170px}
+.hint{font-size:12px;color:var(--mute);margin:0 0 12px}
+</style>
+<div class="tabs"><button data-p="songs" aria-pressed="true">Nyimbo</button><button data-p="eq" aria-pressed="false">Equalizer</button><button data-p="sound" aria-pressed="false">Sauti</button></div>
+<section id="p-eq" hidden>
+<label class="row"><span>Mtindo</span><select id="preset"><option value="0,0,0,0,0">Kawaida</option><option value="9,6,0,-1,1">Besi kali</option><option value="-2,2,5,4,1">Sauti ya mwimbaji</option><option value="5,2,-1,3,6">Sherehe</option><option value="4,1,0,1,4">Rock</option><option value="custom">Wangu</option></select></label>
+<div class="bands" id="bands"></div>
+<label class="row"><span>Besi zaidi</span><input type="range" id="bass" min="0" max="15" value="0"></label>
+<label class="row"><span>Upana wa sauti</span><input type="range" id="wide" min="0" max="100" value="0"></label>
+</section>
+<section id="p-sound" hidden>
+<label class="row"><span>Sauti</span><input type="range" id="vol" min="0" max="100" value="80"></label>
+<label class="row"><span>Kushoto / Kulia</span><input type="range" id="pan" min="-100" max="100" value="0"></label>
+<label class="row"><span>Mwangwi</span><select id="room"><option value="0">Umezimwa</option><option value="0.6">Chumba kidogo</option><option value="1.6">Chumba kikubwa</option><option value="2.8">Ukumbi</option></select></label>
+<button class="wide" id="lockbtn">Fungua skrini ya kufunga</button>
+<label class="hint" for="words" style="display:block;margin-top:14px">Maneno ya wimbo huu (bandika mwenyewe, mstari kwa mstari)</label>
+<textarea class="wide" id="words" rows="4"></textarea>
+</section>
+<section id="p-songs">
+<button class="scan" id="scan">Scan nyimbo za simu</button>
+<p class="hint" id="scanmsg" aria-live="polite">Simu itafungua faili zako. Bonyeza na kushikilia wimbo mmoja, chagua zote, kisha thibitisha.</p>
+<div class="find"><input id="q" type="search" placeholder="Tafuta wimbo" aria-label="Tafuta wimbo"><button class="tab" id="tab" aria-pressed="false">♥ Vipendwa</button></div>
+<p class="hint" id="count"></p>
+<ul id="list"></ul>
+</section>
+</main>
+<style>
+#lock{position:fixed;inset:0;background:linear-gradient(#3b2a80,#171233 70%);display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:32px 24px;overflow:auto}
+#lock[hidden]{display:none}
+#clock{font-size:64px;font-weight:400;line-height:1.1}
+#lyric{white-space:pre-line;min-height:4.5em;color:var(--mute);overflow-wrap:anywhere}
+#lock .controls button{width:56px;height:56px;font-size:26px}
+#unlock{width:100%;accent-color:var(--gold)}
+</style>
+<div id="lock" hidden role="dialog" aria-label="Skrini ya kufunga">
+<div><div id="clock"></div><div id="date"></div></div>
+<div><h2 id="ltitle"></h2><p id="lyric"></p></div>
+<div><div class="times"><span id="lcur"></span><span id="ldur"></span></div>
+<div class="controls"><button data-c="repeat" aria-label="Rudia">↻</button><button data-c="prev" aria-label="Uliopita">⏮</button><button data-c="play" aria-label="Cheza au simamisha">⏯</button><button data-c="next" aria-label="Unaofuata">⏭</button><button id="lfav" aria-label="Kipendwa">♡</button></div>
+<input type="range" id="unlock" min="0" max="100" value="0" aria-label="Sogeza kufungua"><div class="hint">Sogeza kulia kufungua »</div></div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+<script>
+const $=id=>document.getElementById(id),audio=$('audio');
+let songs=[],cur=-1,url=null,db=null;
+const R=22050;
+function make(o){
+  const beat=60/o.bpm,bars=16,len=Math.floor(R*beat*4*bars),d=new Float32Array(len),hz=m=>440*2**((m-69)/12);
+  const add=(at,dur,fn)=>{const a=Math.floor(at*beat*R),n=Math.floor(dur*R);for(let i=0;i<n&&a+i<len;i++)d[a+i]+=fn(i/R,i)};
+  const note=(at,m,dur,vol,decay)=>add(at,dur,t=>{const f=6.2832*hz(m)*t;return (Math.sin(f)+.25*Math.sin(2*f))*vol*Math.min(1,t*200)*Math.min(1,(dur-t)*40)*Math.exp(-decay*t)});
+  let seed=o.seed;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const motif=[0,1,2,3].map(()=>Array.from({length:8},()=>rnd()<o.rest?-1:Math.floor(rnd()*5)));
+  for(let bar=0;bar<bars;bar++){
+    const root=o.key+o.prog[bar%4],minor=[2,4,9].includes(o.prog[bar%4]),scale=minor?[0,3,7,10,12]:[0,4,7,9,12],at=bar*4;
+    [0,minor?3:4,7].forEach(x=>note(at,root+x,beat*4,.07,.3));
+    [0,1.5,2,3].forEach(x=>note(at+x,root-24,beat*.8,.3,3));
+    motif[bar%4].forEach((k,i)=>{if(k>=0&&bar>1)note(at+i/2,root+12+scale[k],beat*o.hold,.16,o.decay)});
+    for(let q=0;q<4;q++){
+      if(o.drum){add(at+q,.18,t=>Math.sin(6.2832*(50*t+4*(1-Math.exp(-25*t))))*.45*Math.exp(-18*t));
+        if(q%2)add(at+q,.12,()=>(rnd()*2-1)*.12*rnd());
+        add(at+q+.5,.04,(t,i)=>(i%2?1:-1)*rnd()*.08*Math.exp(-90*t))}
+    }
+  }
+  const b=new DataView(new ArrayBuffer(44+len*2)),w=(p,t)=>[...t].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));
+  w(0,'RIFF');b.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+  b.setUint32(24,R,true);b.setUint32(28,R*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*26000,true);
+  return new Blob([b.buffer],{type:'audio/wav'});
+}
+[['Asubuhi Njema',{bpm:104,key:60,prog:[0,7,9,5],seed:11,rest:.3,hold:.6,decay:4,drum:1}],
+ ['Jioni Tulivu',{bpm:72,key:57,prog:[0,5,2,7],seed:29,rest:.45,hold:1.4,decay:1.5,drum:0}],
+ ['Safari Ndefu',{bpm:118,key:62,prog:[0,5,9,7],seed:47,rest:.25,hold:.5,decay:5,drum:1}],
+ ['Pwani',{bpm:96,key:65,prog:[0,2,5,7],seed:83,rest:.3,hold:.7,decay:3,drum:1}],
+ ['Usiku wa Nyota',{bpm:66,key:55,prog:[9,5,0,7],seed:101,rest:.5,hold:1.8,decay:1,drum:0}],
+ ['Sherehe',{bpm:128,key:64,prog:[0,5,7,5],seed:7,rest:.15,hold:.4,decay:6,drum:1}]
+].forEach(([name,o])=>songs.push({name,o,demo:true}));
+let favs=new Set(),onlyFav=false,ctx,analyser,bass,sleepId=0;
+try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const HZ=[60,230,910,1400,3600];
+let eq=[],widthGain,wet,panner;
+function impulse(sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
+let conv;
+function room(){if(!ctx)return;const v=+$('room').value;if(v){conv.buffer=impulse(v);wet.gain.value=.3}else wet.gain.value=0}
+function fx(){
+  if(ctx){ctx.resume();return}
+  try{
+    ctx=new AudioContext();let node=ctx.createMediaElementSource(audio);
+    const chain=x=>{node.connect(x);node=x};
+    eq=HZ.map((f,i)=>{const b=ctx.createBiquadFilter();b.type='peaking';b.frequency.value=f;b.Q.value=1;b.gain.value=+$('b'+i).value;chain(b);return b});
+    bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=120;bass.gain.value=+$('bass').value;chain(bass);
+    const mix=ctx.createGain(),delay=ctx.createDelay(),side=ctx.createStereoPanner();
+    delay.delayTime.value=.018;side.pan.value=1;widthGain=ctx.createGain();widthGain.gain.value=$('wide').value/100;
+    conv=ctx.createConvolver();wet=ctx.createGain();wet.gain.value=0;
+    node.connect(mix);node.connect(delay).connect(widthGain).connect(side).connect(mix);node.connect(conv).connect(wet).connect(mix);
+    panner=ctx.createStereoPanner();panner.pan.value=$('pan').value/100;
+    analyser=ctx.createAnalyser();analyser.fftSize=64;
+    mix.connect(panner).connect(analyser).connect(ctx.destination);room();draw();
+  }catch(e){}
+}
+function draw(){
+  const c=$('bars'),g=c.getContext('2d'),a=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(a);g.clearRect(0,0,c.width,c.height);g.fillStyle='#ff6b4a';
+  for(let i=0;i<24;i++){const h=Math.max(3,a[i]/255*c.height);g.fillRect(i*15,c.height-h,9,h)}
+  requestAnimationFrame(draw);
+}
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+const store=mode=>db.transaction('songs',mode).objectStore('songs');
+function render(){
+  const ul=$('list'),q=$('q').value.toLowerCase();ul.textContent='';
+  songs.forEach((x,i)=>{
+    if((onlyFav&&!favs.has(x.name))||!x.name.toLowerCase().includes(q))return;
+    const li=document.createElement('li'),b=document.createElement('button'),h=document.createElement('button');
+    if(i===cur)li.className='cur';
+    b.className='song';b.textContent=x.name;b.onclick=()=>start(i);
+    const f=favs.has(x.name);h.className='fav';h.textContent=f?'♥':'♡';h.setAttribute('aria-label','Kipendwa: '+x.name);h.setAttribute('aria-pressed',f);
+    h.onclick=()=>{f?favs.delete(x.name):favs.add(x.name);save('favs',JSON.stringify([...favs]));render()};
+    li.append(b,h);
+    if(!x.demo&&!x.src){const d=document.createElement('button');d.className='del';d.textContent='Ondoa';d.onclick=()=>remove(i);li.append(d)}
+    ul.append(li);
+  });
+  $('count').textContent='Nyimbo '+ul.children.length;
+  if(!ul.children.length){$('count').textContent='';const li=document.createElement('li');li.textContent=onlyFav?'Bonyeza ♡ kuweka wimbo kwenye vipendwa.':'Hakuna wimbo uliopatikana.';ul.append(li)}
+}
+function load(i){
+  cur=i;const s=songs[i];
+  try{$('words').value=JSON.parse(localStorage.getItem('words')||'{}')[s.name]||''}catch(e){}
+  if(!s.src&&!s.blob)s.blob=make(s.o);
+  save('last',s.name);
+  if(url)URL.revokeObjectURL(url);
+  url=s.src?null:URL.createObjectURL(s.blob);audio.src=s.src||url;audio.playbackRate=audio.defaultPlaybackRate=+$('speed').value;
+  $('title').textContent=s.name;$('sub').textContent=s.demo?'Imo ndani ya app':s.src?'Kutoka kwenye simu yako':'Kutoka kwenye kifaa chako';
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name});
+  render();
+}
+function resume(){fx();audio.play().catch(()=>{$('sub').textContent='Imeshindikana kucheza faili hili. Jaribu MP3.'})}
+function start(i){load(i);resume()}
+function step(d){
+  let i=(cur+d+songs.length)%songs.length;
+  if($('shuffle').getAttribute('aria-pressed')==='true'&&songs.length>1){do{i=Math.floor(Math.random()*songs.length)}while(i===cur)}
+  start(i);
+}
+function remove(i){
+  const s=songs.splice(i,1)[0];
+  try{if(db&&s.id!==undefined)store('readwrite').delete(s.id)}catch(e){}
+  if(i===cur){audio.pause();load(0)}else{if(i<cur)cur--;render()}
+}
+$('play').onclick=()=>{if(cur<0)start(0);else if(audio.paused)resume();else audio.pause()};
+$('next').onclick=()=>step(1);
+$('prev').onclick=()=>{if(audio.currentTime>3)audio.currentTime=0;else step(-1)};
+for(const id of['shuffle','repeat'])$(id).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');audio.loop=$('repeat').getAttribute('aria-pressed')==='true'};
+function state(){const on=!audio.paused;$('disc').classList.toggle('on',on);$('icon').setAttribute('d',on?'M6 4h4v16H6zm8 0h4v16h-4z':'M7 4l13 8-13 8z');$('play').setAttribute('aria-label',on?'Simamisha':'Cheza')}
+audio.onplay=audio.onpause=()=>{state();if(window.Android)Android.playing(!audio.paused,cur>=0?songs[cur].name:'')};
+audio.onended=()=>step(1);
+audio.onloadedmetadata=()=>$('dur').textContent=fmt(audio.duration);
+audio.ontimeupdate=()=>{$('cur').textContent=fmt(audio.currentTime);$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0};
+$('seek').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/1000*audio.duration};
+$('vol').oninput=e=>audio.volume=e.target.value/100;audio.volume=.8;
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('nexttrack',()=>step(1));m.setActionHandler('previoustrack',()=>step(-1))}
+$('files').onchange=e=>{
+  const have=new Set(songs.map(x=>x.name)),all=[...e.target.files];if(!all.length)return;
+  const added=all.filter(f=>{const n=f.name.replace(/\.[^.]+$/,'');if(have.has(n)||!(f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|ogg|flac|opus|amr)$/i.test(f.name)))return false;have.add(n);return true});
+  $('scanmsg').textContent='Zimeongezwa: '+added.length+'. Zilizorukwa (zipo tayari au si nyimbo): '+(all.length-added.length)+'.';
+  e.target.value='';if(!added.length)return;
+  const first=songs.length;
+  for(const f of added){
+    const s={name:f.name.replace(/\.[^.]+$/,''),blob:f};songs.push(s);
+    try{if(db){const r=store('readwrite').add({name:s.name,blob:f});r.onsuccess=()=>s.id=r.result}}catch(err){}
+  }
+  e.target.value='';start(first);
+};
+let lastName=null;try{lastName=localStorage.getItem('last')}catch(e){}
+function restore(){const n=lastName;const i=songs.findIndex(x=>x.name===n);if(audio.paused)load(i<0?0:i)}
+$('q').oninput=render;
+$('scan').onclick=()=>{if(window.Android){$('scanmsg').textContent='Inascan...';Android.scan()}else $('files').click()};
+window.onScan=list=>{
+  const name=lastName!==null?lastName:cur>=0?songs[cur].name:null,playing=!audio.paused,playingSong=cur>=0?songs[cur]:null;
+  for(let i=songs.length-1;i>=0;i--)if(songs[i].src)songs.splice(i,1);
+  const seen=new Set(songs.map(x=>x.name));
+  for(const t of list){let n=t.name,k=2;while(seen.has(n))n=t.name+' ('+k+++')';seen.add(n);songs.push({name:n,src:'https://app.local/song/'+t.id})}
+  $('scanmsg').textContent=list.length?'Nyimbo za simu zilizopatikana: '+list.length:'Hakuna nyimbo zilizopatikana kwenye simu.';
+  const i=songs.findIndex(x=>x.name===name);
+  lastName=null;
+  if(playing){cur=songs.findIndex(x=>x.name===playingSong.name);render()}else load(i<0?0:i);
+};
+window.onScanDenied=()=>{$('scanmsg').textContent='Ruhusa imekataliwa. Fungua Settings > Apps > Muziki Wangu > Permissions, kisha uruhusu muziki.'};
+if(window.Android){document.querySelector('.add').hidden=true;$('scanmsg').textContent='Bonyeza Scan, kisha ruhusu app isome muziki.'}
+['60Hz','230Hz','910Hz','1.4kHz','3.6kHz'].forEach((n,i)=>{const l=document.createElement('label');l.innerHTML='<input type="range" id="b'+i+'" min="-15" max="15" value="0"><span>'+n+'</span>';$('bands').append(l);
+  $('b'+i).oninput=e=>{if(eq[i])eq[i].gain.value=+e.target.value;$('preset').value='custom';save('eq',JSON.stringify(HZ.map((_,k)=>+$('b'+k).value)))}});
+const setEq=a=>a.forEach((v,i)=>{$('b'+i).value=v;if(eq[i])eq[i].gain.value=v});
+$('preset').onchange=e=>{if(e.target.value!=='custom'){const a=e.target.value.split(',').map(Number);setEq(a);save('eq',JSON.stringify(a))}};
+try{const a=JSON.parse(localStorage.getItem('eq'));if(a){setEq(a);$('preset').value='custom'}}catch(e){}
+$('wide').oninput=e=>{if(widthGain)widthGain.gain.value=e.target.value/100};
+$('pan').oninput=e=>{if(panner)panner.pan.value=e.target.value/100};
+$('room').onchange=room;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-pressed',x===b);$('p-'+x.dataset.p).hidden=x!==b}));
+let words={};try{words=JSON.parse(localStorage.getItem('words')||'{}')}catch(e){}
+$('words').oninput=e=>{if(cur>=0){words[songs[cur].name]=e.target.value;save('words',JSON.stringify(words));lock()}};
+function lock(){
+  if($('lock').hidden||cur<0)return;
+  const s=songs[cur],now=new Date(),lines=(words[s.name]||'').split('\n').filter(x=>x.trim());
+  $('clock').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('date').textContent=now.toLocaleDateString('sw',{weekday:'long',day:'numeric',month:'long'});
+  $('ltitle').textContent=s.name;$('lcur').textContent=fmt(audio.currentTime);$('ldur').textContent=fmt(audio.duration);
+  const i=audio.duration?Math.floor(audio.currentTime/audio.duration*lines.length):0;
+  $('lyric').textContent=lines.slice(i,i+3).join('\n');$('lfav').textContent=favs.has(s.name)?'♥':'♡';
+}
+$('lockbtn').onclick=()=>{$('lock').hidden=false;$('unlock').value=0;lock()};
+$('unlock').onchange=e=>{if(e.target.value>80)$('lock').hidden=true;else e.target.value=0};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{$(b.dataset.c).click();lock()});
+$('lfav').onclick=()=>{const n=songs[cur].name;favs.has(n)?favs.delete(n):favs.add(n);save('favs',JSON.stringify([...favs]));render();lock()};
+audio.addEventListener('timeupdate',lock);setInterval(lock,1000);
+$('tab').onclick=()=>{onlyFav=!onlyFav;$('tab').setAttribute('aria-pressed',onlyFav);render()};
+$('back').onclick=()=>audio.currentTime-=10;
+$('fwd').onclick=()=>audio.currentTime+=10;
+$('speed').onchange=e=>audio.playbackRate=audio.defaultPlaybackRate=+e.target.value;
+$('bass').oninput=e=>{if(bass)bass.gain.value=+e.target.value};
+$('sleep').onchange=e=>{clearTimeout(sleepId);const m=+e.target.value;if(m)sleepId=setTimeout(()=>{audio.pause();e.target.value='0'},m*60000)};
+restore();
+try{
+  const open=indexedDB.open('muziki',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});
+  open.onsuccess=()=>{db=open.result;store('readonly').getAll().onsuccess=ev=>{songs.push(...ev.target.result);render();restore();if(window.Android)Android.ready()}};
+  open.onerror=restore;
+}catch(e){restore()}
+</script>
+</body>
+</html>
